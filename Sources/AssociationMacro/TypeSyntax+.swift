@@ -36,4 +36,52 @@ extension TypeSyntax {
 		}
 		return false
 	}
+
+	/// The type, with an optional `any` or `some` type written as `(any P)?` or `(any P)!`.
+	///
+	/// Swift reads `any P?` as `(any P)?`, as does swift-syntax 604 and later, but earlier swift-syntax versions read it
+	/// as `any (P?)`. Both readings become the parenthesized form, which every swift-syntax version reads as optional.
+	var parenthesizingOptionalExistential: TypeSyntax {
+		let type = trimmed
+
+		if
+			let existential = type.as(SomeOrAnyTypeSyntax.self),
+			let optional = existential.constraint.as(OptionalTypeSyntax.self)
+		{
+			return TypeSyntax(OptionalTypeSyntax(
+				wrappedType: existential.with(\.constraint, optional.wrappedType).parenthesized,
+			))
+		}
+
+		if
+			let existential = type.as(SomeOrAnyTypeSyntax.self),
+			let optional = existential.constraint.as(ImplicitlyUnwrappedOptionalTypeSyntax.self)
+		{
+			return TypeSyntax(ImplicitlyUnwrappedOptionalTypeSyntax(
+				wrappedType: existential.with(\.constraint, optional.wrappedType).parenthesized,
+			))
+		}
+
+		if
+			let optional = type.as(OptionalTypeSyntax.self),
+			let existential = optional.wrappedType.as(SomeOrAnyTypeSyntax.self)
+		{
+			return TypeSyntax(optional.with(\.wrappedType, existential.parenthesized))
+		}
+
+		if
+			let optional = type.as(ImplicitlyUnwrappedOptionalTypeSyntax.self),
+			let existential = optional.wrappedType.as(SomeOrAnyTypeSyntax.self)
+		{
+			return TypeSyntax(optional.with(\.wrappedType, existential.parenthesized))
+		}
+
+		return type
+	}
+}
+
+extension SomeOrAnyTypeSyntax {
+	fileprivate var parenthesized: TypeSyntax {
+		TypeSyntax(TupleTypeSyntax(elements: [TupleTypeElementSyntax(type: self)]))
+	}
 }

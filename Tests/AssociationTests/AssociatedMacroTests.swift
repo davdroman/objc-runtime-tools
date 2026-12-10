@@ -967,6 +967,148 @@ struct AssociatedTests {
 		}
 	}
 
+	@Test
+	func `optional existential without parentheses`() {
+		assertMacro {
+			"""
+			@Associated(.retain(.nonatomic))
+			var delegate: any Delegate?
+			"""
+		} expansion: {
+			"""
+			var delegate: any Delegate? {
+				get {
+					objc_getAssociatedObject(
+						self,
+						Self.__associated_delegateKey
+					) as? (any Delegate)
+					?? nil
+				}
+				set {
+					objc_setAssociatedObject(
+						self,
+						Self.__associated_delegateKey,
+						newValue,
+						.retain(.nonatomic)
+					)
+				}
+			}
+
+			@inline(never) private static var __associated_delegateKey: UnsafeRawPointer {
+				let f: @convention(c) () -> Void = {
+				}
+				return unsafeBitCast(f, to: UnsafeRawPointer.self)
+			}
+			"""
+		}
+	}
+
+	@Test
+	func `implicitly unwrapped existential without parentheses`() {
+		assertMacro {
+			"""
+			@Associated(.retain(.nonatomic))
+			var delegate: any Delegate!
+			"""
+		} expansion: {
+			"""
+			var delegate: any Delegate! {
+				get {
+					objc_getAssociatedObject(
+						self,
+						Self.__associated_delegateKey
+					) as? (any Delegate)
+					?? nil
+				}
+				set {
+					objc_setAssociatedObject(
+						self,
+						Self.__associated_delegateKey,
+						newValue,
+						.retain(.nonatomic)
+					)
+				}
+			}
+
+			@inline(never) private static var __associated_delegateKey: UnsafeRawPointer {
+				let f: @convention(c) () -> Void = {
+				}
+				return unsafeBitCast(f, to: UnsafeRawPointer.self)
+			}
+			"""
+		}
+	}
+
+	@Test
+	func `optional existential without parentheses, with initial value and didSet`() {
+		assertMacro {
+			"""
+			@Associated(.retain(.nonatomic))
+			var delegate: any Delegate? = nil {
+				didSet {
+					print(oldValue)
+				}
+			}
+			"""
+		} expansion: {
+			"""
+			var delegate: any Delegate? {
+				didSet {
+					print(oldValue)
+				}
+				get {
+					if !self.__associated_delegateIsSet {
+						let value: (any Delegate)? = nil
+						objc_setAssociatedObject(
+							self,
+							Self.__associated_delegateKey,
+							value,
+							.retain(.nonatomic)
+						)
+						self.__associated_delegateIsSet = true
+						return value
+					} else {
+						return objc_getAssociatedObject(
+							self,
+							Self.__associated_delegateKey
+						) as? (any Delegate)
+					}
+				}
+
+				set {
+					let oldValue = delegate
+					objc_setAssociatedObject(
+						self,
+						Self.__associated_delegateKey,
+						newValue,
+						.retain(.nonatomic)
+					)
+					self.__associated_delegateIsSet = true
+
+					let didSet: ((any Delegate)?) -> Void = { [self = self] oldValue in
+						print(oldValue)
+					}
+					didSet(oldValue)
+				}
+			}
+
+			@inline(never) private static var __associated_delegateKey: UnsafeRawPointer {
+				let f: @convention(c) () -> Void = {
+				}
+				return unsafeBitCast(f, to: UnsafeRawPointer.self)
+			}
+
+			@_Associated(.retain(.nonatomic)) private var __associated_delegateIsSet: Bool = false
+
+			@inline(never) private static var __associated___associated_delegateIsSetKey: UnsafeRawPointer {
+				let f: @convention(c) () -> Void = {
+				}
+				return unsafeBitCast(f, to: UnsafeRawPointer.self)
+			}
+			"""
+		}
+	}
+
 	// MARK: Diagnostics test
 
 	@Test

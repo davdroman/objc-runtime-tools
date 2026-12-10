@@ -42,7 +42,7 @@ extension AssociatedMacro: PeerMacro {
 		}
 
 		let defaultValue = binding.initializer?.value
-		let type: TypeSyntax? = binding.typeAnnotation?.type
+		let type: TypeSyntax? = binding.typeAnnotation?.type.parenthesizingOptionalExistential
 
 		guard let type else {
 			//  Explicit specification of type is required
@@ -146,7 +146,7 @@ extension AssociatedMacro: AccessorMacro {
 
 		if let specifiedType = binding.typeAnnotation?.type {
 			//  TypeAnnotation
-			type = specifiedType
+			type = specifiedType.parenthesizingOptionalExistential
 		} else {
 			//  Explicit specification of type is required
 			context.diagnose(AssociatedMacroDiagnostic.specifyTypeExplicitly.diagnose(at: identifier))

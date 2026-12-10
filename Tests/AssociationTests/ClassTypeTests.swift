@@ -130,8 +130,42 @@ class ClassType {
 			item.definedInProtocol = "modified"
 			#expect(item.definedInProtocol == "modified")
 		}
+
+		#if compiler(>=6.4)
+		@Test
+		func `optional existentials written without parentheses`() {
+			let item = ClassType()
+			let value = ExistentialValue()
+			#expect(item.optionalExistential == nil)
+			#expect(item.implicitlyUnwrappedExistential == nil)
+
+			item.optionalExistential = value
+			item.implicitlyUnwrappedExistential = value
+			#expect(item.optionalExistential === value)
+			#expect(item.implicitlyUnwrappedExistential === value)
+
+			item.optionalExistential = nil
+			item.implicitlyUnwrappedExistential = nil
+			#expect(item.optionalExistential == nil)
+			#expect(item.implicitlyUnwrappedExistential == nil)
+		}
+		#endif
 	}
 }
+
+#if compiler(>=6.4)
+protocol ExistentialType: AnyObject {}
+
+final class ExistentialValue: ExistentialType {}
+
+extension ClassType {
+	@Associated(.retain(.nonatomic))
+	var optionalExistential: any ExistentialType?
+
+	@Associated(.retain(.nonatomic))
+	var implicitlyUnwrappedExistential: any ExistentialType!
+}
+#endif
 
 class ClassType2 {}
 
